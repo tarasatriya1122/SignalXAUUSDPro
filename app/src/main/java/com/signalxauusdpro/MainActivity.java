@@ -16,14 +16,15 @@ public class MainActivity extends AppCompatActivity {
     Handler handler = new Handler();
     Random random = new Random();
 
-    @Override
+        @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
+        if (getSupportActionBar() != null) getSupportActionBar().hide();
+        
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setBackgroundColor(Color.parseColor("#0A0E17"));
-        layout.setPadding(40, 60, 40, 40);
+        layout.setPadding(40, 100, 40, 40);
 
         TextView title = new TextView(this);
         title.setText("SIGNAL XAUUSD PRO v2.0");
