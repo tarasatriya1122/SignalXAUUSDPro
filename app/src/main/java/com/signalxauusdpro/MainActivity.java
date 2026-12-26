@@ -7,6 +7,15 @@ import android.graphics.Color;
 import android.view.Gravity;
 import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import android.content.pm.PackageManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.os.Build;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -15,20 +24,30 @@ import java.util.Random;
 
 public class MainActivity extends AppCompatActivity {
 
-    TextView tvPrice, tvSignal, tvResult, tvTimer, tvM5, tvM15, tvConfluence;
+    TextView tvPrice, tvSignal, tvResult, tvTimer, tvM5, tvM15, tvConfluence, tvAutoStatus;
     EditText etBalance;
+    Switch swAuto;
     double price = 3636.88;
-    double priceM5 = 3636.88; // harga 5 menit lalu (simulasi M5)
-    double priceM15 = 3630.00; // harga 15 menit lalu (simulasi M15)
+    double priceM5 = 3636.88;
+    double priceM15 = 3630.00;
     double price30s = 3636.88;
     Handler handler = new Handler();
     Random random = new Random();
     CountDownTimer timer;
+    boolean autoMode = false;
+    long lastNotifTime = 0;
+    String lastSignalType = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (getSupportActionBar() != null) getSupportActionBar().hide();
+        createNotifChannel();
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1);
+            }
+        }
 
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -36,18 +55,39 @@ public class MainActivity extends AppCompatActivity {
         layout.setPadding(40, 100, 40, 40);
 
         TextView title = new TextView(this);
-        title.setText("SIGNAL XAUUSD PRO v5.0");
+        title.setText("SIGNAL XAUUSD PRO v6.0");
         title.setTextSize(24f);
         title.setTextColor(Color.parseColor("#FFD700"));
         title.setGravity(Gravity.CENTER);
         layout.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("SCALPING M5 + KONFIRMASI M15");
+        sub.setText("AUTO SIGNAL + NOTIFIKASI");
         sub.setTextColor(Color.parseColor("#00E5FF"));
         sub.setGravity(Gravity.CENTER);
         sub.setPadding(0, 0, 0, 20);
         layout.addView(sub);
+
+        // AUTO MODE SWITCH
+        LinearLayout rowAuto = new LinearLayout(this);
+        rowAuto.setOrientation(LinearLayout.HORIZONTAL);
+        rowAuto.setGravity(Gravity.CENTER);
+        TextView lbAuto = new TextView(this);
+        lbAuto.setText("AUTO MODE: ");
+        lbAuto.setTextColor(Color.WHITE);
+        lbAuto.setTextSize(18f);
+        swAuto = new Switch(this);
+        swAuto.setTextColor(Color.WHITE);
+        rowAuto.addView(lbAuto);
+        rowAuto.addView(swAuto);
+        layout.addView(rowAuto);
+
+        tvAutoStatus = new TextView(this);
+        tvAutoStatus.setText("Auto Mode OFF - Nyalakan untuk notif otomatis");
+        tvAutoStatus.setTextColor(Color.GRAY);
+        tvAutoStatus.setGravity(Gravity.CENTER);
+        tvAutoStatus.setPadding(0, 5, 0, 20);
+        layout.addView(tvAutoStatus);
 
         tvPrice = new TextView(this);
         tvPrice.setText("XAUUSD: Loading...");
@@ -56,22 +96,17 @@ public class MainActivity extends AppCompatActivity {
         tvPrice.setGravity(Gravity.CENTER);
         layout.addView(tvPrice);
 
-        // Kotak M15 - Bos
         tvM15 = new TextView(this);
-        tvM15.setText("M15 (Trend Besar): Menghitung...");
-        tvM15.setTextSize(16f);
+        tvM15.setText("M15 (Bos): Menghitung...");
         tvM15.setTextColor(Color.YELLOW);
         tvM15.setGravity(Gravity.CENTER);
         tvM15.setPadding(0, 20, 0, 5);
         layout.addView(tvM15);
 
-        // Kotak M5 - Eksekusi
         tvM5 = new TextView(this);
         tvM5.setText("M5 (Entry): Menghitung...");
-        tvM5.setTextSize(16f);
         tvM5.setTextColor(Color.YELLOW);
         tvM5.setGravity(Gravity.CENTER);
-        tvM5.setPadding(0, 0, 0, 5);
         layout.addView(tvM5);
 
         tvConfluence = new TextView(this);
@@ -84,15 +119,14 @@ public class MainActivity extends AppCompatActivity {
 
         tvTimer = new TextView(this);
         tvTimer.setText("Timer: 05:00 - Belum Entry");
-        tvTimer.setTextSize(20f);
         tvTimer.setTextColor(Color.WHITE);
         tvTimer.setGravity(Gravity.CENTER);
-        tvTimer.setPadding(0, 10, 0, 20);
         layout.addView(tvTimer);
 
         TextView lbBal = new TextView(this);
         lbBal.setText("Balance USD:");
         lbBal.setTextColor(Color.WHITE);
+        lbBal.setPadding(0, 20, 0, 0);
         layout.addView(lbBal);
 
         etBalance = new EditText(this);
@@ -101,31 +135,21 @@ public class MainActivity extends AppCompatActivity {
         layout.addView(etBalance);
 
         Button btnSignal = new Button(this);
-        btnSignal.setText("🔥 CARI SIGNAL M5 + M15");
+        btnSignal.setText("🔥 CARI SIGNAL MANUAL");
         btnSignal.setBackgroundColor(Color.parseColor("#FF6D00"));
         btnSignal.setTextColor(Color.WHITE);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 30, 0, 10);
-        btnSignal.setLayoutParams(lp);
         layout.addView(btnSignal);
 
-        Button btnClose = new Button(this);
-        btnClose.setText("TUTUP / RESET");
-        btnClose.setBackgroundColor(Color.GRAY);
-        btnClose.setTextColor(Color.WHITE);
-        layout.addView(btnClose);
-
         tvSignal = new TextView(this);
-        tvSignal.setText("Klik CARI SIGNAL");
-        tvSignal.setTextSize(22f);
+        tvSignal.setText("Nyalakan AUTO MODE untuk signal otomatis");
+        tvSignal.setTextSize(20f);
         tvSignal.setTextColor(Color.YELLOW);
         tvSignal.setGravity(Gravity.CENTER);
-        tvSignal.setPadding(0, 30, 0, 10);
+        tvSignal.setPadding(0, 20, 0, 10);
         layout.addView(tvSignal);
 
         tvResult = new TextView(this);
         tvResult.setText("");
-        tvResult.setTextSize(16f);
         tvResult.setTextColor(Color.WHITE);
         layout.addView(tvResult);
 
@@ -135,18 +159,22 @@ public class MainActivity extends AppCompatActivity {
         scroll.addView(layout);
         setContentView(scroll);
 
-        btnSignal.setOnClickListener(v -> cariSignal());
-        btnClose.setOnClickListener(v -> {
-            if (timer != null) timer.cancel();
-            tvTimer.setText("Timer: 05:00 - Belum Entry");
-            tvSignal.setText("Klik CARI SIGNAL");
-            tvResult.setText("Posisi ditutup. Cari signal baru.");
+        swAuto.setOnCheckedChangeListener((b, isChecked) -> {
+            autoMode = isChecked;
+            if (isChecked) {
+                tvAutoStatus.setText("✅ AUTO MODE ON - Aplikasi pantau market, tunggu notifikasi!");
+                tvAutoStatus.setTextColor(Color.parseColor("#00E676"));
+            } else {
+                tvAutoStatus.setText("Auto Mode OFF - Nyalakan untuk notif otomatis");
+                tvAutoStatus.setTextColor(Color.GRAY);
+            }
         });
+
+        btnSignal.setOnClickListener(v -> cariSignal(false));
 
         fetchRealPrice();
         handler.postDelayed(new Runnable() {
             @Override public void run() {
-                // Geser harga: M15 jadi harga lama, M5 jadi harga 30 detik lalu
                 priceM15 = priceM5;
                 priceM5 = price30s;
                 price30s = price;
@@ -154,6 +182,33 @@ public class MainActivity extends AppCompatActivity {
                 handler.postDelayed(this, 30000);
             }
         }, 30000);
+    }
+
+    void createNotifChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel ch = new NotificationChannel("signal_channel", "Signal XAUUSD", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("Notifikasi signal trading");
+            ch.enableVibration(true);
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(ch);
+        }
+    }
+
+    void sendNotif(String title, String msg) {
+        try {
+            Intent intent = new Intent(this, MainActivity.class);
+            PendingIntent pi = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
+            NotificationCompat.Builder b = new NotificationCompat.Builder(this, "signal_channel")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(title)
+                .setContentText(msg)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(msg))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setVibrate(new long[]{0, 500, 200, 500})
+                .setAutoCancel(true)
+                .setContentIntent(pi);
+            NotificationManagerCompat.from(this).notify(1, b.build());
+        } catch (Exception e) {}
     }
 
     String getTrend(double diff) {
@@ -167,23 +222,27 @@ public class MainActivity extends AppCompatActivity {
         double diffM5 = price - priceM5;
         String t15 = getTrend(diffM15);
         String t5 = getTrend(diffM5);
-
         tvM15.setText(String.format("M15 (Bos): %s (%.2f)", t15, diffM15));
-        tvM15.setTextColor(t15.equals("NAIK") ? Color.parseColor("#00E676") : t15.equals("TURUN") ? Color.parseColor("#FF5252") : Color.YELLOW);
-
         tvM5.setText(String.format("M5 (Entry): %s (%.2f)", t5, diffM5));
-        tvM5.setTextColor(t5.equals("NAIK") ? Color.parseColor("#00E676") : t5.equals("TURUN") ? Color.parseColor("#FF5252") : Color.YELLOW);
-
         if (t15.equals(t5) && !t15.equals("SIDEWAYS")) {
-            tvConfluence.setText("✅ KONFLUENSI! M5 + M15 SEARAH - Boleh Entry");
+            tvConfluence.setText("✅ KONFLUENSI! M5 + M15 SEARAH");
             tvConfluence.setTextColor(Color.parseColor("#00E676"));
+            // AUTO MODE: kasih signal otomatis kalau belum pernah kasih signal yang sama dalam 15 menit
+            if (autoMode) {
+                long now = System.currentTimeMillis();
+                if (!t15.equals(lastSignalType) || (now - lastNotifTime) > 15*60*1000) {
+                    lastSignalType = t15;
+                    lastNotifTime = now;
+                    cariSignal(true);
+                }
+            }
         } else {
             tvConfluence.setText("❌ TIDAK SEARAH - TUNGGU DULU");
             tvConfluence.setTextColor(Color.parseColor("#FF5252"));
         }
     }
 
-    void cariSignal() {
+    void cariSignal(boolean isAuto) {
         double diffM15 = price - priceM15;
         double diffM5 = price - priceM5;
         String t15 = getTrend(diffM15);
@@ -193,27 +252,27 @@ public class MainActivity extends AppCompatActivity {
         double lot = 0.01;
         double entry = price;
         double sl, tp;
-
         if (!t15.equals(t5) || t15.equals("SIDEWAYS")) {
-            tvSignal.setText("TUNGGU ✋");
-            tvSignal.setTextColor(Color.YELLOW);
-            tvResult.setText(String.format("M15: %s (%.2f)\nM5: %s (%.2f)\n\nTidak searah! Jangan entry lawan arus.\nTunggu sampai M5 ikut M15.", t15, diffM15, t5, diffM5));
+            if (!isAuto) {
+                tvSignal.setText("TUNGGU ✋");
+                tvResult.setText(String.format("M15: %s\nM5: %s\nTidak searah!", t15, t5));
+            }
             return;
         }
-
         if (t15.equals("NAIK")) {
             sl = entry - 3.5; tp = entry + 4.5;
-            tvSignal.setText("SIGNAL KUAT: BUY SCALP ▲▲");
+            tvSignal.setText((isAuto ? "[AUTO] " : "") + "SIGNAL KUAT: BUY SCALP ▲▲");
             tvSignal.setTextColor(Color.parseColor("#00E676"));
         } else {
             sl = entry + 3.5; tp = entry - 4.5;
-            tvSignal.setText("SIGNAL KUAT: SELL SCALP ▼▼");
+            tvSignal.setText((isAuto ? "[AUTO] " : "") + "SIGNAL KUAT: SELL SCALP ▼▼");
             tvSignal.setTextColor(Color.parseColor("#FF5252"));
         }
-        String hasil = String.format(
-            "Entry: %.2f\nSL: %.2f (Risk $%.2f)\nTP: %.2f (Profit $%.2f)\nLot: %.2f\n\nAlasan: M15 %s + M5 %s SEARAH\nRULE: Tutup max 5 menit!",
-            entry, sl, 3.5 * lot * 100, tp, 4.5 * lot * 100, lot, t15, t5);
+        String hasil = String.format("Entry: %.2f\nSL: %.2f\nTP: %.2f\nLot: %.2f\n\nRULE: Tutup max 5 menit!", entry, sl, tp, lot);
         tvResult.setText(hasil);
+        if (isAuto) {
+            sendNotif(tvSignal.getText().toString(), hasil);
+        }
         startTimer();
     }
 
@@ -223,12 +282,8 @@ public class MainActivity extends AppCompatActivity {
             public void onTick(long m) {
                 long s = m / 1000;
                 tvTimer.setText(String.format("Timer: %02d:%02d - Posisi Jalan!", s / 60, s % 60));
-                tvTimer.setTextColor(s <= 30 ? Color.RED : Color.WHITE);
             }
-            public void onFinish() {
-                tvTimer.setText("WAKTU HABIS! TUTUP SEKARANG!");
-                tvTimer.setTextColor(Color.RED);
-            }
+            public void onFinish() { tvTimer.setText("WAKTU HABIS! TUTUP SEKARANG!"); tvTimer.setTextColor(Color.RED); }
         }.start();
     }
 
