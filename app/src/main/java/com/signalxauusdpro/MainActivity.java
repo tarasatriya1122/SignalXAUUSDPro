@@ -114,9 +114,11 @@ public class MainActivity extends AppCompatActivity {
         layout.addView(tvResult);
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(Color.parseColor("#0A0E17"));
+        scroll.setFillViewport(true);
         scroll.addView(layout);
         setContentView(scroll);
-
+        
         btnBuy.setOnClickListener(v -> showSignal(true));
         btnSell.setOnClickListener(v -> showSignal(false));
 
