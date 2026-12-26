@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCALP XAU - V6.1 Tanpa Balance</title>
+<style>
+  *{box-sizing:border-box}
+  body{background:#0a0a0a;color:#fff;font-family:Arial,sans-serif;margin:0;padding:15px;text-align:center}
+  .gold{color:#FFD700}
+  .box{background:#161616;border:2px solid #333;border-radius:15px;padding:15px;margin:12px auto;max-width:520px}
+  .box.gold-border{border-color:#FFD700}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  select,input{padding:12px;border-radius:10px;border:1px solid #444;background:#222;color:#fff;font-size:16px;width:100%}
+  .col{flex:1;min-width:140px;text-align:left}
+  label{font-size:13px;color:#aaa}
+  .big{font-size:28px;font-weight:bold;margin:8px 0}
+  .buy{color:#00FF88} .sell{color:#FF4444} .wait{color:#FFD700}
+  .btn{width:100%;padding:15px;border:none;border-radius:12px;font-size:18px;font-weight:bold;cursor:pointer;margin-top:10px}
+  .btn-green{background:#00C853;color:#fff} .btn-red{background:#D32F2F;color:#fff} .btn-gold{background:#FFD700;color:#000}
+  .detail{text-align:left;line-height:1.9;font-size:16px}
+  .timer{font-size:32px;color:#FFD700;font-weight:bold}
+  small{color:#888}
+  .badge{display:inline-block;padding:6px 12px;border-radius:20px;font-weight:bold;font-size:14px}
+  .badge-ok{background:#00C853} .badge-wait{background:#FFC107;color:#000}
+</style>
+</head>
+<body>
+
+<h1>⚡ <span class="gold">SCALP XAU</span> <small>V6.1</small></h1>
+<p><small>Versi Tanpa Balance | Lot Tetap 0.01 | M15 + M5 Searah</small></p>
+
+<!-- INPUT HARGA & ARAH -->
+<div class="box gold-border">
+  <div class="row">
+    <div class="col">
+      <label>Harga XAUUSD Sekarang</label>
+      <input id="harga" type="number" step="0.01" placeholder="Contoh: 3636.00" value="3636.00">
+    </div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <div class="col">
+      <label>Arah M15 (Bos)</label>
+      <select id="m15">
+        <option value="NAIK">NAIK ↑</option>
+        <option value="TURUN">TURUN ↓</option>
+        <option value="SIDEWAYS">SIDEWAYS →</option>
+      </select>
+    </div>
+    <div class="col">
+      <label>Arah M5 (Konfirmasi)</label>
+      <select id="m5">
+        <option value="NAIK">NAIK ↑</option>
+        <option value="TURUN">TURUN ↓</option>
+        <option value="SIDEWAYS">SIDEWAYS →</option>
+      </select>
+    </div>
+  </div>
+  <button class="btn btn-gold" onclick="cekSignal()">🔍 CEK SIGNAL SEARAH</button>
+</div>
+
+<!-- HASIL SIGNAL -->
+<div class="box" id="hasil" style="display:none">
+  <div id="badge"></div>
+  <div class="big" id="signalText">-</div>
+  <div class="detail" id="detail"></div>
+  <div style="margin-top:10px">
+    <div><small>Timer Candle M5 - Tutup Otomatis</small></div>
+    <div class="timer" id="timer">05:00</div>
+  </div>
+  <button class="btn btn-green" id="btnEntry" style="display:none" onclick="catat()">✅ SUDAH ENTRY DI MT5</button>
+</div>
+
+<!-- RIWAYAT SEDERHANA -->
+<div class="box">
+  <h3 style="margin:0">📒 Riwayat Hari Ini</h3>
+  <div id="riwayat" style="text-align:left;margin-top:10px;line-height:1.8;font-size:14px">Belum ada entry hari ini.</div>
+  <button class="btn" style="background:#333;color:#fff" onclick="hapusRiwayat()">Hapus Riwayat</button>
+  <p><small>Lot: 0.01 Tetap | TP: +4.50 | SL: -3.50 | Max 3x Entry / Hari</small></p>
+</div>
+
+<p><small>Disclaimer: Bukan nasihat keuangan. Trading berisiko. Gunakan uang dingin.</small></p>
+
+<script>
+let timerInterval = null;
+let detik = 300;
+let signalAktif = "";
+
+function cekSignal(){
+  let harga = parseFloat(document.getElementById('harga').value);
+  let m15 = document.getElementById('m15').value;
+  let m5 = document.getElementById('m5').value;
+  let hasil = document.getElementById('hasil');
+  let badge = document.getElementById('badge');
+  let signalText = document.getElementById('signalText');
+  let detail = document.getElementById('detail');
+  let btnEntry = document.getElementById('btnEntry');
+  hasil.style.display = 'block';
+
+  // Reset timer
+  clearInterval(timerInterval);
+  detik = 300;
+  mulaiTimer();
+
+  if(m15 === "NAIK" && m5 === "NAIK"){
+    signalAktif = "BUY";
+    let sl = (harga - 3.50).toFixed(2);
+    let tp = (harga + 4.50).toFixed(2);
+    badge.innerHTML = '<span class="badge badge-ok">✅ SEARAH - SIAP ENTRY</span>';
+    signalText.innerHTML = '<span class="buy">BUY di ' + harga.toFixed(2) + '</span>';
+    detail.innerHTML = 'M15: NAIK ↑<br>M5: NAIK ↑<br><b>Entry:</b> ' + harga.toFixed(2) + '<br><b>SL:</b> ' + sl + ' (-3.50)<br><b>TP:</b> ' + tp + ' (+4.50)<br><b>Lot:</b> 0.01 Tetap<br><b>Aturan:</b> Kalau 5 menit nggak TP/SL, tutup manual.';
+    btnEntry.style.display = 'block';
+    btnEntry.className = 'btn btn-green';
+    btnEntry.innerText = '✅ SUDAH ENTRY BUY DI MT5';
+    if(navigator.vibrate) navigator.vibrate([300,100,300]);
+  } else if(m15 === "TURUN" && m5 === "TURUN"){
+    signalAktif = "SELL";
+    let sl = (harga + 3.50).toFixed(2);
+    let tp = (harga - 4.50).toFixed(2);
+    badge.innerHTML = '<span class="badge badge-ok">✅ SEARAH - SIAP ENTRY</span>';
+    signalText.innerHTML = '<span class="sell">SELL di ' + harga.toFixed(2) + '</span>';
+    detail.innerHTML = 'M15: TURUN ↓<br>M5: TURUN ↓<br><b>Entry:</b> ' + harga.toFixed(2) + '<br><b>SL:</b> ' + sl + ' (+3.50)<br><b>TP:</b> ' + tp + ' (-4.50)<br><b>Lot:</b> 0.01 Tetap<br><b>Aturan:</b> Kalau 5 menit nggak TP/SL, tutup manual.';
+    btnEntry.style.display = 'block';
+    btnEntry.className = 'btn btn-red';
+    btnEntry.innerText = '✅ SUDAH ENTRY SELL DI MT5';
+    if(navigator.vibrate) navigator.vibrate([500]);
+  } else {
+    signalAktif = "";
+    badge.innerHTML = '<span class="badge badge-wait">⚠️ TIDAK SEARAH - TUNGGU</span>';
+    signalText.innerHTML = '<span class="wait">JANGAN ENTRY</span>';
+    detail.innerHTML = 'M15: ' + m15 + '<br>M5: ' + m5 + '<br><br>Ini jebakan. Tunggu sampai M15 dan M5 searah dulu. Jangan paksakan entry.';
+    btnEntry.style.display = 'none';
+  }
+  hasil.scrollIntoView({behavior:'smooth'});
+}
+
+function mulaiTimer(){
+  let el = document.getElementById('timer');
+  timerInterval = setInterval(()=>{
+    detik--;
+    if(detik <= 0){ clearInterval(timerInterval); el.innerText = "00:00 - TUTUP / CEK ULANG"; return; }
+    let m = Math.floor(detik/60); let d = detik%60;
+    el.innerText = (m<10?'0'+m:m) + ":" + (d<10?'0'+d:d);
+  },1000);
+}
+
+function catat(){
+  if(!signalAktif) return;
+  let harga = document.getElementById('harga').value;
+  let jam = new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  let riw = document.getElementById('riwayat');
+  if(riw.innerText.includes('Belum ada')) riw.innerHTML = '';
+  riw.innerHTML += '✅ ' + jam + ' - ' + signalAktif + ' ' + harga + ' | Lot 0.01<br>';
+  alert('Tercatat! Jangan lupa pasang SL/TP di MT5 ya.');
+}
+
+function hapusRiwayat(){
+  document.getElementById('riwayat').innerHTML = 'Belum ada entry hari ini.';
+}
+</script>
+</body>
+</html>
