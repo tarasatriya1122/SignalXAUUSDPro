@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<android.widget.LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#000000"
@@ -7,20 +7,20 @@
     android:gravity="center_horizontal"
     android:padding="15dp">
 
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="SIGNAL XAUUSD PRO v6.0" android:textColor="#FFD700" android:textSize="24sp" android:textStyle="bold" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="AUTO SIGNAL - TradingView" android:textColor="#00BFFF" android:textSize="13sp" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="AUTO MODE:" android:textColor="#FFFFFF" android:textSize="18sp" android:layout_marginTop="10dp" />
-    <Switch android:id="@+id/swAuto" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="OFF" android:textColor="#FFFFFF" />
-    <TextView android:id="@+id/tvHarga" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="XAUUSD: -" android:textColor="#FFFFFF" android:textSize="26sp" android:textStyle="bold" android:layout_marginTop="10dp" />
-    <TextView android:id="@+id/tvM15" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="M15 (Bos): -" android:textColor="#FFD700" android:textSize="16sp" />
-    <TextView android:id="@+id/tvM5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="M5 (Entry): -" android:textColor="#FFD700" android:textSize="16sp" />
-    <TextView android:id="@+id/tvSignal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="TUNGGU DULU" android:textColor="#FF4444" android:textSize="20sp" android:textStyle="bold" android:layout_marginTop="10dp" />
-    <TextView android:id="@+id/tvTimer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Timer: 05:00" android:textColor="#DDDDDD" android:textSize="14sp" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Lot: 0.01 Tetap | TP +4.50 | SL -3.50" android:textColor="#AAAAAA" android:textSize="13sp" android:layout_marginTop="5dp" />
-    <Button android:id="@+id/btnCari" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="CARI SIGNAL TRADINGVIEW" android:backgroundTint="#FF6D00" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginTop="10dp" />
-    <TextView android:id="@+id/tvResult" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Belum ada signal." android:textColor="#FFFFFF" android:textSize="15sp" android:layout_marginTop="10dp" />
-    <TextView android:id="@+id/tvNote" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Menunggu Alert TradingView..." android:textColor="#FFD700" android:textSize="15sp" android:layout_marginTop="10dp" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="CHART TRADINGVIEW LIVE - XAUUSD M5" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:layout_marginTop="15dp" />
-    <WebView android:id="@+id/webChart" android:layout_width="match_parent" android:layout_height="380dp" android:layout_marginTop="5dp" />
+    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="SIGNAL XAUUSD PRO v6.0" android:textColor="#FFD700" android:textSize="24sp" android:textStyle="bold" />
+    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="AUTO SIGNAL - TradingView" android:textColor="#00BFFF" android:textSize="13sp" />
+    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="AUTO MODE:" android:textColor="#FFFFFF" android:textSize="18sp" android:layout_marginTop="10dp" />
+    <android.widget.Switch android:id="@+id/swAuto" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="OFF" android:textColor="#FFFFFF" />
+    <android.widget.TextView android:id="@+id/tvHarga" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="XAUUSD: -" android:textColor="#FFFFFF" android:textSize="26sp" android:textStyle="bold" android:layout_marginTop="10dp" />
+    <android.widget.TextView android:id="@+id/tvM15" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="M15 (Bos): -" android:textColor="#FFD700" android:textSize="16sp" />
+    <android.widget.TextView android:id="@+id/tvM5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="M5 (Entry): -" android:textColor="#FFD700" android:textSize="16sp" />
+    <android.widget.TextView android:id="@+id/tvSignal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="TUNGGU DULU" android:textColor="#FF4444" android:textSize="20sp" android:textStyle="bold" android:layout_marginTop="10dp" />
+    <android.widget.TextView android:id="@+id/tvTimer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Timer: 05:00" android:textColor="#DDDDDD" android:textSize="14sp" />
+    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Lot: 0.01 Tetap | TP +4.50 | SL -3.50" android:textColor="#AAAAAA" android:textSize="13sp" android:layout_marginTop="5dp" />
+    <android.widget.Button android:id="@+id/btnCari" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="CARI SIGNAL TRADINGVIEW" android:backgroundTint="#FF6D00" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginTop="10dp" />
+    <android.widget.TextView android:id="@+id/tvResult" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Belum ada signal." android:textColor="#FFFFFF" android:textSize="15sp" android:layout_marginTop="10dp" />
+    <android.widget.TextView android:id="@+id/tvNote" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Menunggu Alert TradingView..." android:textColor="#FFD700" android:textSize="15sp" android:layout_marginTop="10dp" />
+    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="CHART TRADINGVIEW LIVE - XAUUSD M5" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:layout_marginTop="15dp" />
+    <android.webkit.WebView android:id="@+id/webChart" android:layout_width="match_parent" android:layout_height="380dp" android:layout_marginTop="5dp" />
 
-</LinearLayout>
+</android.widget.LinearLayout>
