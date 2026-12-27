@@ -38,6 +38,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // HILANGIN JUDUL ANDROID YANG BIKIN NUMPUK DI ATAS
+        if (getSupportActionBar() != null) getSupportActionBar().hide();
+
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Color.BLACK);
         scroll.setFillViewport(true);
@@ -45,18 +48,18 @@ public class MainActivity extends AppCompatActivity {
         lay.setOrientation(LinearLayout.VERTICAL);
         lay.setGravity(Gravity.CENTER_HORIZONTAL);
         lay.setBackgroundColor(Color.BLACK);
-        lay.setPadding(12, 12, 12, 12);
+        lay.setPadding(14, 50, 14, 14);
         scroll.addView(lay);
 
         TextView tJudul = new TextView(this);
         tJudul.setText("SIGNAL XAUUSD PRO v6.0");
         tJudul.setTextColor(Color.parseColor("#FFD700"));
-        tJudul.setTextSize(20);
+        tJudul.setTextSize(19);
         tJudul.setGravity(Gravity.CENTER);
         lay.addView(tJudul);
 
         TextView tSub = new TextView(this);
-        tSub.setText("AUTO SIGNAL - TradingView Chart + Live Price");
+        tSub.setText("TradingView Chart + Live Price");
         tSub.setTextColor(Color.parseColor("#00BFFF"));
         tSub.setTextSize(12);
         tSub.setGravity(Gravity.CENTER);
@@ -68,9 +71,9 @@ public class MainActivity extends AppCompatActivity {
         lay.addView(swAuto);
 
         tvHarga = new TextView(this);
-        tvHarga.setText("XAUUSD: Mengambil harga LIVE...");
+        tvHarga.setText("Mengambil harga LIVE...");
         tvHarga.setTextColor(Color.WHITE);
-        tvHarga.setTextSize(22);
+        tvHarga.setTextSize(20);
         tvHarga.setGravity(Gravity.CENTER);
         lay.addView(tvHarga);
 
@@ -112,9 +115,10 @@ public class MainActivity extends AppCompatActivity {
         lay.addView(tvResult);
 
         tvNote = new TextView(this);
-        tvNote.setText("Harga LIVE aktif - Chart dari TradingView");
+        tvNote.setText("Harga LIVE dari TradingView");
         tvNote.setTextColor(Color.parseColor("#FFD700"));
         tvNote.setTextSize(13);
+        tvNote.setGravity(Gravity.CENTER);
         lay.addView(tvNote);
 
         TextView tChart = new TextView(this);
@@ -146,7 +150,7 @@ public class MainActivity extends AppCompatActivity {
         swAuto.setOnCheckedChangeListener((buttonView, isChecked) -> {
             autoOn = isChecked;
             swAuto.setText(isChecked ? "AUTO MODE ON" : "AUTO MODE OFF");
-            if (autoOn) { Toast.makeText(this, "Auto ON - Cek harga tiap 10 detik", Toast.LENGTH_SHORT).show(); startAuto(); }
+            if (autoOn) { Toast.makeText(this, "Auto ON - Cek TradingView tiap 10 detik", Toast.LENGTH_SHORT).show(); startAuto(); }
             else { Toast.makeText(this, "Auto OFF", Toast.LENGTH_SHORT).show(); stopAuto(); }
         });
     }
@@ -159,25 +163,62 @@ public class MainActivity extends AppCompatActivity {
     }
     void stopAuto() { if (autoRunnable != null) handler.removeCallbacks(autoRunnable); }
 
+    // ===== SERVER HARGA 100% TRADINGVIEW - OANDA:XAUUSD =====
     void ambilHargaLive() {
         new Thread(() -> {
+            double bid = 0;
             try {
-                URL url = new URL("https://data-asg.goldprice.org/dbXRates/USD");
+                URL url = new URL("https://scanner.tradingview.com/symbol?fields=close,change,high,low,open&no_404=true");
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setConnectTimeout(5000);
-                conn.setReadTimeout(5000);
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(6000);
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+                String body = "{\"symbols\":[{\"s\":\"OANDA:XAUUSD\",\"f\":\"close\"}],\"columns\":[\"close\",\"change\",\"high\",\"low\",\"open\"]}";
+                conn.getOutputStream().write(body.getBytes("UTF-8"));
+                conn.getOutputStream().flush();
+                conn.getOutputStream().close();
                 BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                 StringBuilder sb = new StringBuilder(); String line;
                 while ((line = br.readLine()) != null) sb.append(line);
                 br.close();
                 JSONObject obj = new JSONObject(sb.toString());
-                double bid = obj.getJSONArray("items").getJSONObject(0).getDouble("currPrice");
-                runOnUiThread(() -> { hargaLive = bid; simpanHistory(bid); hitungM5M15(); });
+                bid = obj.getJSONArray("data").getJSONObject(0).getJSONArray("d").getDouble(0);
             } catch (Exception e) {
-                runOnUiThread(() -> tvNote.setText("Gagal ambil harga live, cek internet."));
+                try {
+                    URL url2 = new URL("https://udf-proxy.tradingview.com/quote?symbols=OANDA:XAUUSD");
+                    HttpURLConnection conn2 = (HttpURLConnection) url2.openConnection();
+                    conn2.setConnectTimeout(5000);
+                    BufferedReader br2 = new BufferedReader(new InputStreamReader(conn2.getInputStream()));
+                    StringBuilder sb2 = new StringBuilder(); String line2;
+                    while ((line2 = br2.readLine()) != null) sb2.append(line2);
+                    br2.close();
+                    String res = sb2.toString();
+                    int idx = res.indexOf("\"lp\":");
+                    if (idx != -1) {
+                        int start = idx + 5;
+                        int end = res.indexOf(",", start);
+                        if (end == -1) end = res.indexOf("}", start);
+                        bid = Double.parseDouble(res.substring(start, end).trim());
+                    }
+                } catch (Exception e2) { bid = 0; }
             }
+            double bidFinal = bid;
+            runOnUiThread(() -> {
+                if (bidFinal > 0) {
+                    hargaLive = bidFinal;
+                    simpanHistory(bidFinal);
+                    tvNote.setText("Harga LIVE dari TradingView OANDA:XAUUSD - Sama kayak chart");
+                    hitungM5M15();
+                } else {
+                    tvNote.setText("TradingView lagi sibuk, klik CARI SIGNAL lagi.");
+                }
+            });
         }).start();
     }
+
     void simpanHistory(double harga) {
         long now = System.currentTimeMillis();
         historyHarga.add(harga); historyWaktu.add(now);
@@ -197,42 +238,4 @@ public class MainActivity extends AppCompatActivity {
             if (diffM5 > 0.30) t5 = "NAIK"; else if (diffM5 < -0.30) t5 = "TURUN";
             if (diffM15 > 0.80) t15 = "NAIK"; else if (diffM15 < -0.80) t15 = "TURUN";
         }
-        updateViews(t15, t5, diffM15, diffM5);
-    }
-    void updateViews(String t15, String t5, double diffM15, double diffM5) {
-        tvHarga.setText("XAUUSD LIVE: " + String.format("%.2f", hargaLive).replace(".", ","));
-        tvM15.setText("M15 (Bos): " + t15 + " (" + String.format("%+.2f", diffM15) + ")");
-        tvM5.setText("M5 (Entry): " + t5 + " (" + String.format("%+.2f", diffM5) + ")");
-        double lot = 0.01;
-        if (t15.equals("NAIK") && t5.equals("NAIK")) {
-            tvSignal.setText("SEARAH - SIAP BUY");
-            tvSignal.setTextColor(Color.parseColor("#00FF88"));
-            double sl = hargaLive - 3.50; double tp = hargaLive + 4.50;
-            tvResult.setText("BUY di " + String.format("%.2f", hargaLive) + "\nSL: " + String.format("%.2f", sl) + " (-3.50)\nTP: " + String.format("%.2f", tp) + " (+4.50)\nLot: " + lot + " Tetap\nChart: TradingView | Harga: Live");
-            tvNote.setText("SEARAH BUY - Entry di MT5 sekarang!");
-            getar();
-        } else if (t15.equals("TURUN") && t5.equals("TURUN")) {
-            tvSignal.setText("SEARAH - SIAP SELL");
-            tvSignal.setTextColor(Color.parseColor("#00FF88"));
-            double sl = hargaLive + 3.50; double tp = hargaLive - 4.50;
-            tvResult.setText("SELL di " + String.format("%.2f", hargaLive) + "\nSL: " + String.format("%.2f", sl) + " (+3.50)\nTP: " + String.format("%.2f", tp) + " (-4.50)\nLot: " + lot + " Tetap\nChart: TradingView | Harga: Live");
-            tvNote.setText("SEARAH SELL - Entry di MT5 sekarang!");
-            getar();
-        } else {
-            tvSignal.setText("TIDAK SEARAH - TUNGGU DULU");
-            tvSignal.setTextColor(Color.RED);
-            tvResult.setText("M15: " + t15 + " | M5: " + t5 + "\nTunggu sampai searah dulu.\nHarga LIVE: " + String.format("%.2f", hargaLive));
-            tvNote.setText("Harga LIVE aktif - Nyalakan AUTO MODE");
-        }
-        mulaiTimer();
-    }
-    void mulaiTimer() {
-        if (timer != null) timer.cancel();
-        timer = new CountDownTimer(300000, 1000) {
-            public void onTick(long millisUntilFinished) { long m = millisUntilFinished / 60000; long d = (millisUntilFinished % 60000) / 1000; tvTimer.setText("Timer: " + String.format("%02d:%02d", m, d) + " - Belum Entry"); }
-            public void onFinish() { tvTimer.setText("Timer: 00:00 - TUTUP / CEK ULANG"); }
-        }.start();
-    }
-    void getar() { try { Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE); if (v != null) v.vibrate(300); } catch (Exception e) {} }
-    @Override protected void onDestroy() { super.onDestroy(); stopAuto(); if (timer != null) timer.cancel(); }
-}
+        updateViews(t15, t5, diffM15, diffM5
